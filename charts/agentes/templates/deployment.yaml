@@ -28,10 +28,11 @@ spec:
           ports:
             - {name: http, containerPort: 3000}
           env:
-            - name: DATABASE_URL
-              value: "postgres://{{ .Values.database.user }}:$(POSTGRES_PASSWORD)@{{ .Values.database.host }}:{{ .Values.database.port }}/{{ .Values.database.name }}"
+            # POSTGRES_PASSWORD precisa vir ANTES: o k8s só expande $(VAR) de env definida antes.
             - name: POSTGRES_PASSWORD
               valueFrom: {secretKeyRef: {name: {{ .Values.database.existingSecret }}, key: {{ .Values.database.passwordKey }}}}
+            - name: DATABASE_URL
+              value: "postgres://{{ .Values.database.user }}:$(POSTGRES_PASSWORD)@{{ .Values.database.host }}:{{ .Values.database.port }}/{{ .Values.database.name }}"
             - name: AGENTES_SECRET
               valueFrom: {secretKeyRef: {name: {{ .Values.secretKeyRef }}, key: AGENTES_SECRET}}
             - name: S3_ENDPOINT
