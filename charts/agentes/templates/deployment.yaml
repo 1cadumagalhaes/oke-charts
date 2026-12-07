@@ -16,6 +16,11 @@ spec:
         app.kubernetes.io/name: {{ include "agentes.name" . }}
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      # O cluster não resolve nomes do tailnet (CoreDNS não conhece MagicDNS).
+      # Mapear o nome para o IP da VM na VCN mantém o TLS válido (cert é do nome)
+      # e usa o peering em vez da tailnet.
+      hostAliases:
+        {{- toYaml .Values.hostAliases | nindent 8 }}
       securityContext:
         runAsNonRoot: true
         runAsUser: {{ .Values.runAsUser }}

@@ -52,3 +52,9 @@ resources:
 
 runAsUser: 1000
 runAsGroup: 1000
+
+# Nomes do tailnet que este pod precisa resolver (ver template).
+hostAliases:
+  - ip: 10.0.1.11
+    hostnames:
+      - fleet-a1.tail2f4647.ts.net
