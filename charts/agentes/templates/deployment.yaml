@@ -35,6 +35,9 @@ spec:
               value: "postgres://{{ .Values.database.user }}:$(POSTGRES_PASSWORD)@{{ .Values.database.host }}:{{ .Values.database.port }}/{{ .Values.database.name }}"
             - name: AGENTES_SECRET
               valueFrom: {secretKeyRef: {name: {{ .Values.secretKeyRef }}, key: AGENTES_SECRET}}
+            # O runner da VM autentica como o computador deste servidor com este token.
+            - name: HOST_COMPUTER_TOKEN
+              valueFrom: {secretKeyRef: {name: {{ .Values.secretKeyRef }}, key: HOST_COMPUTER_TOKEN}}
             - name: S3_ENDPOINT
               value: {{ .Values.s3.endpoint | quote }}
             - name: S3_BUCKET
