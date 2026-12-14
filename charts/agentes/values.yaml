@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/agentes-chat/agentes
-  tag: latest
+  tag: "0.1.29"
   pullPolicy: IfNotPresent
 
 replicaCount: 1
