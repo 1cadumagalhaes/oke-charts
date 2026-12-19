@@ -1,0 +1,76 @@
+image:
+  # Imagem própria: o bundle do frontend embute VITE_REVERB_HOST/PORT/SCHEME no build
+  # (imagem publicada aponta para localhost:8080). Rebuildada de trypostit/trypost v2.1.0.
+  repository: ghcr.io/1cadumagalhaes/trypost
+  tag: "2.1.0-r1"
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+# URL pública (OAuth callbacks, links de mídia, Reverb no browser).
+appUrl: https://trypost.cadumagalhaes.dev
+
+reverb:
+  appId: "1001"
+  # Precisa casar com o VITE_REVERB_APP_KEY do build.
+  appKey: trypost-reverb-key
+  host: trypost.cadumagalhaes.dev
+  port: "443"
+  scheme: https
+
+# Postgres fica na VM (compose do agentes), exposto só no IP da VCN.
+database:
+  host: 10.0.1.11
+  port: 5432
+  name: trypost
+  user: trypost
+
+# Secret criado fora do chart (kubectl), nunca versionado.
+# Chaves esperadas: APP_KEY, PASSPORT_PRIVATE_KEY, PASSPORT_PUBLIC_KEY, DB_PASSWORD,
+# REDIS_PASSWORD, REVERB_APP_SECRET, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY.
+secrets:
+  existingSecret: trypost-secrets
+
+redis:
+  image: redis:7-alpine
+  port: 6379
+  maxmemory: 192mb
+
+# Mídia no bucket S3-compatível da OCI Object Storage (ObjectRead + CORS).
+# Sem volume de bloco: o mínimo da OCI é 50 GB por volume e o teto Always Free está estourado.
+s3:
+  endpoint: https://grbuldh52kai.compat.objectstorage.sa-saopaulo-1.oraclecloud.com
+  bucket: trypost-media
+  region: sa-saopaulo-1
+  # URL pública dos objetos (bucket público para leitura).
+  url: https://objectstorage.sa-saopaulo-1.oraclecloud.com/n/grbuldh52kai/b/trypost-media/o
+  pathStyle: "true"
+
+mail:
+  mailer: log
+  fromAddress: notifications@cadumagalhaes.dev
+  fromName: TryPost
+
+horizon:
+  # A config de produção do Horizon sobe até 20 workers nessa fila; 1 é o bastante aqui
+  # e evita estourar conexões do Postgres compartilhado (max_connections=100).
+  mediaAdoptionProcesses: 1
+
+# O cloudflared do cluster chega de um pod 10.244.x e repassa o X-Forwarded-For do Cloudflare.
+trustedProxies: "10.244.0.0/16"
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 1Gi
+  limits:
+    cpu: "1"
+    memory: 2Gi
+
+redisResources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: trypost
+description: TryPost (self-hosted) no OKE — app (nginx/php-fpm/Horizon/Reverb/scheduler) + Redis; Postgres na VM e mídia no bucket OCI
+type: application
+version: 0.1.0
+appVersion: "2.1.0"

@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "trypost.fullname" . }}
+  labels: {{- include "trypost.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  # Um pod roda nginx + php-fpm + Horizon + Reverb + scheduler e migra o banco no boot.
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "trypost.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "trypost.name" . }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      containers:
+        - name: trypost
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - {name: http, containerPort: 80}
+            - {name: reverb, containerPort: 8080}
+          env:
+            - {name: APP_NAME, value: TryPost}
+            - {name: APP_ENV, value: production}
+            - {name: APP_DEBUG, value: "false"}
+            - {name: SELF_HOSTED, value: "true"}
+            - {name: TRYPOST_TARGET, value: production}
+            - {name: APP_URL, value: {{ .Values.appUrl | quote }}}
+            - name: APP_KEY
+              valueFrom: {secretKeyRef: {name: {{ .Values.secrets.existingSecret }}, key: APP_KEY}}
+            - {name: DB_CONNECTION, value: pgsql}
+            - {name: DB_HOST, value: {{ .Values.database.host | quote }}}
+            - {name: DB_PORT, value: {{ .Values.database.port | quote }}}
+            - {name: DB_DATABASE, value: {{ .Values.database.name | quote }}}
+            - {name: DB_USERNAME, value: {{ .Values.database.user | quote }}}
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Values.secrets.existingSecret }}, key: DB_PASSWORD}}
+            - {name: REDIS_HOST, value: {{ printf "%s-redis" (include "trypost.fullname" .) | quote }}}
+            - {name: REDIS_PORT, value: {{ .Values.redis.port | quote }}}
+            - name: REDIS_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Values.secrets.existingSecret }}, key: REDIS_PASSWORD}}
+            - {name: QUEUE_CONNECTION, value: redis}
+            - {name: CACHE_STORE, value: redis}
+            - {name: SESSION_DRIVER, value: database}
+            - {name: BROADCAST_CONNECTION, value: reverb}
+            - {name: REVERB_APP_ID, value: {{ .Values.reverb.appId | quote }}}
+            - {name: REVERB_APP_KEY, value: {{ .Values.reverb.appKey | quote }}}
+            - name: REVERB_APP_SECRET
+              valueFrom: {secretKeyRef: {name: {{ .Values.secrets.existingSecret }}, key: REVERB_APP_SECRET}}
+            - {name: REVERB_HOST, value: {{ .Values.reverb.host | quote }}}
+            - {name: REVERB_PORT, value: {{ .Values.reverb.port | quote }}}
+            - {name: REVERB_SCHEME, value: {{ .Values.reverb.scheme | quote }}}
+            - name: PASSPORT_PRIVATE_KEY
+              valueFrom: {secretKeyRef: {name: {{ .Values.secrets.existingSecret }}, key: PASSPORT_PRIVATE_KEY}}
+            - name: PASSPORT_PUBLIC_KEY
+              valueFrom: {secretKeyRef: {name: {{ .Values.secrets.existingSecret }}, key: PASSPORT_PUBLIC_KEY}}
+            - {name: FILESYSTEM_DISK, value: s3}
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom: {secretKeyRef: {name: {{ .Values.secrets.existingSecret }}, key: AWS_ACCESS_KEY_ID}}
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: {{ .Values.secrets.existingSecret }}, key: AWS_SECRET_ACCESS_KEY}}
+            - {name: AWS_DEFAULT_REGION, value: {{ .Values.s3.region | quote }}}
+            - {name: AWS_BUCKET, value: {{ .Values.s3.bucket | quote }}}
+            - {name: AWS_ENDPOINT, value: {{ .Values.s3.endpoint | quote }}}
+            - {name: AWS_URL, value: {{ .Values.s3.url | quote }}}
+            - {name: AWS_USE_PATH_STYLE_ENDPOINT, value: {{ .Values.s3.pathStyle | quote }}}
+            - {name: MAIL_MAILER, value: {{ .Values.mail.mailer | quote }}}
+            - {name: MAIL_FROM_ADDRESS, value: {{ .Values.mail.fromAddress | quote }}}
+            - {name: MAIL_FROM_NAME, value: {{ .Values.mail.fromName | quote }}}
+            - {name: HORIZON_MEDIA_ADOPTION_PROCESSES, value: {{ .Values.horizon.mediaAdoptionProcesses | quote }}}
+            - {name: TRUSTED_PROXIES, value: {{ .Values.trustedProxies | quote }}}
+          # O entrypoint espera o banco (até 60s) e roda as migrations antes de subir o supervisord.
+          startupProbe:
+            httpGet: {path: /up, port: http}
+            periodSeconds: 5
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: {path: /up, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /up, port: http}
+            periodSeconds: 20
+            failureThreshold: 5
+          resources: {{- toYaml .Values.resources | nindent 12 }}
