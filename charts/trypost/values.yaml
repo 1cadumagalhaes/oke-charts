@@ -5,6 +5,9 @@ image:
   tag: "2.1.0-r1"
   pullPolicy: IfNotPresent
 
+# Pacote no GHCR é privado (a conta não tem scope write:packages para torná-lo público).
+imagePullSecret: ghcr-pull
+
 replicaCount: 1
 
 # URL pública (OAuth callbacks, links de mídia, Reverb no browser).

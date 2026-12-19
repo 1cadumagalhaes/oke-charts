@@ -17,6 +17,10 @@ spec:
         app.kubernetes.io/name: {{ include "trypost.name" . }}
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      {{- if .Values.imagePullSecret }}
+      imagePullSecrets:
+        - name: {{ .Values.imagePullSecret }}
+      {{- end }}
       containers:
         - name: trypost
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
