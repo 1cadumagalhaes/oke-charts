@@ -35,7 +35,7 @@ secrets:
   existingSecret: trypost-secrets
 
 redis:
-  image: redis:7-alpine
+  image: docker.io/library/redis:7-alpine
   port: 6379
   maxmemory: 192mb
 
