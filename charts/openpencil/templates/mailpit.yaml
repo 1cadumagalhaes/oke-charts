@@ -1,0 +1,67 @@
+{{- if .Values.mailpit.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "openpencil.fullname" . }}-mailpit
+  labels: {{- include "openpencil.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "openpencil.name" . }}-mailpit
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "openpencil.name" . }}-mailpit
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ .Values.runAsUser }}
+        runAsGroup: {{ .Values.runAsGroup }}
+        fsGroup: {{ .Values.runAsGroup }}
+      containers:
+        - name: mailpit
+          image: {{ .Values.mailpit.image }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: MP_DISABLE_VERSION_CHECK, value: "true"}
+            - {name: MP_SMTP_DISABLE_RDNS, value: "true"}
+            - {name: MP_MAX_MESSAGES, value: "100"}
+          ports:
+            - {name: smtp, containerPort: {{ .Values.mailpit.smtpPort }}}
+            - {name: http, containerPort: {{ .Values.mailpit.httpPort }}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+          readinessProbe:
+            tcpSocket: {port: smtp}
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: {port: smtp}
+            periodSeconds: 30
+            failureThreshold: 3
+          resources: {{- toYaml .Values.mailpit.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "openpencil.fullname" . }}-mailpit
+  labels: {{- include "openpencil.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: {{ include "openpencil.name" . }}-mailpit
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - {name: smtp, port: {{ .Values.mailpit.smtpPort }}, targetPort: smtp}
+    - {name: http, port: {{ .Values.mailpit.httpPort }}, targetPort: http}
+{{- end }}

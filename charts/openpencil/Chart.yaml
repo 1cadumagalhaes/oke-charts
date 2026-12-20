@@ -1,0 +1,6 @@
+apiVersion: v2
+name: openpencil
+description: OpenPencil Cloud + Mailpit temporário no OKE (PostgreSQL na fleet-a1, storage no Cloudflare R2)
+type: application
+version: 0.1.0
+appVersion: "0.18.0"

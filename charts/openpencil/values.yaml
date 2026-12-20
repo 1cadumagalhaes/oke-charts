@@ -1,0 +1,64 @@
+image:
+  repository: ghcr.io/open-pencil/cloud
+  # Digest pinado da index multi-arch v0.18.0 (linux/amd64 + linux/arm64).
+  tag: "0.18.0@sha256:6f594e1741b0dacc19e865dfeed71ca1973cd1d399ac21833f48add5e8e0f28e"
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+# Endereço privado via Tailscale operator (MagicDNS).
+publicUrl: https://openpencil.tail2f4647.ts.net
+
+# Postgres 18 compartilhado na fleet-a1 (compose do agentes), exposto só no IP da VCN.
+database:
+  host: 10.0.1.11
+  port: 5432
+  name: openpencil
+  user: openpencil
+
+# Cloudflare R2 (endpoint S3 virtual-hosted; região obrigatoriamente "auto" e checksum "metadata").
+s3:
+  endpoint: https://d702b57b9e8524a70631d11d3965ab5c.r2.cloudflarestorage.com
+  region: auto
+  bucket: openpencil
+  forcePathStyle: false
+  checksumVerification: metadata
+  deletedPrefix: "deleted/"
+
+# Secret criado fora do chart (kubectl), nunca versionado.
+# Chaves esperadas: POSTGRES_PASSWORD, BETTER_AUTH_SECRET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY.
+secrets:
+  existingSecret: openpencil-secrets
+
+email:
+  from: "OpenPencil Cloud <noreply@openpencil.tail2f4647.ts.net>"
+
+# Captura temporária de e-mails de verificação até configurar SMTP real e/ou GitHub App.
+mailpit:
+  enabled: true
+  image: docker.io/axllent/mailpit:v1.31.0@sha256:c96991d9bef73594c246d89ca81411d4e916f03e76a7d2d72fa2ab5dd3c9ce24
+  smtpPort: 1025
+  httpPort: 8025
+  resources:
+    requests:
+      cpu: 10m
+      memory: 24Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 1Gi
+
+runAsUser: 1000
+runAsGroup: 1000
+
+tailscale:
+  enabled: true
+  # hostname do ingress da Tailscale operator → openpencil.tail2f4647.ts.net
+  host: openpencil

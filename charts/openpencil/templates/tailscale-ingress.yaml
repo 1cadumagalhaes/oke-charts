@@ -1,0 +1,19 @@
+{{- if .Values.tailscale.enabled }}
+# Ingress da Tailscale operator: publica https://<host>.tail2f4647.ts.net (MagicDNS)
+# só no tailnet, sem exposição pública.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "openpencil.fullname" . }}-ts
+  labels: {{- include "openpencil.labels" . | nindent 4 }}
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: {{ include "openpencil.fullname" . }}
+      port:
+        number: 8787
+  tls:
+    - hosts:
+        - {{ .Values.tailscale.host | quote }}
+{{- end }}

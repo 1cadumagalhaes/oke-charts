@@ -1,0 +1,115 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "openpencil.fullname" . }}-config
+  labels: {{- include "openpencil.labels" . | nindent 4 }}
+data:
+  openpencil-cloud.toml: |
+    schema_version = 2
+
+    [deployment]
+    mode = "self-hosted"
+    public_url = {{ .Values.publicUrl | quote }}
+    indexing = "deny"
+    local_editor = true
+    agent_pairing = true
+
+    [database]
+
+    [authentication]
+
+    [authentication.enrollment]
+    mode = "approval"
+    notification_emails = []
+
+    [authentication.email_password]
+    enabled = true
+    sign_up = true
+    minimum_password_length = 8
+    maximum_password_length = 128
+    verification_link_lifetime_minutes = 60
+    password_reset_link_lifetime_minutes = 60
+    compromised_password_check = false
+
+    [authentication.mfa]
+    required_for_admins = false
+    totp = true
+    recovery_codes = true
+    trusted_device_lifetime_days = 14
+
+    [authentication.passkeys]
+    enabled = true
+    rp_name = "OpenPencil Cloud"
+
+    [authentication.trusted_proxies]
+    headers = []
+    addresses = []
+
+    [object_storage]
+    endpoint = {{ .Values.s3.endpoint | quote }}
+    region = {{ .Values.s3.region | quote }}
+    bucket = {{ .Values.s3.bucket | quote }}
+    force_path_style = {{ .Values.s3.forcePathStyle }}
+    checksum_verification = {{ .Values.s3.checksumVerification | quote }}
+    maximum_upload_bytes = 1073741824
+    deleted_prefix = {{ .Values.s3.deletedPrefix | quote }}
+
+    [collaboration]
+    maximum_message_bytes = 1048576
+    maximum_connections_per_room = 1000
+
+    [documents]
+    retention_days = 30
+    purge_grace_days = 7
+
+    {{- if .Values.mailpit.enabled }}
+    [email]
+    transport = "smtp"
+    from = {{ .Values.email.from | quote }}
+
+    [email.smtp]
+    host = {{ printf "%s-mailpit" (include "openpencil.fullname" .) | quote }}
+    port = {{ .Values.mailpit.smtpPort }}
+    secure = false
+    {{- else }}
+    [email]
+    transport = "none"
+    {{- end }}
+
+    [oauth]
+    enabled = true
+
+    [workers.email]
+    batch_size = 50
+    interval_ms = 5000
+    lease_ms = 300000
+    maximum_attempts = 5
+
+    [workers.cleanup]
+    enabled = true
+    batch_size = 100
+    interval_ms = 60000
+    lease_ms = 300000
+
+    [entitlements]
+    source = "static"
+
+    [entitlements.documents]
+    maximum_file_bytes = 1073741824
+    revision_history = true
+
+    [entitlements.storage]
+    maximum_bytes = 1099511627776
+
+    [entitlements.sharing]
+    links = true
+    guest_view = false
+    guest_edit = false
+    guest_presence = false
+
+    [entitlements.collaboration]
+    enabled = true
+    maximum_participants = 100
+
+    [entitlements.services]
+    enabled = false
