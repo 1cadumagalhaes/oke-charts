@@ -77,3 +77,8 @@ redisResources:
   limits:
     cpu: 200m
     memory: 256Mi
+
+tailscale:
+  enabled: true
+  # hostname do ingress da Tailscale operator → trypost.tail2f4647.ts.net
+  host: trypost
