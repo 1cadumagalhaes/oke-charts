@@ -203,7 +203,7 @@ return [
         'supervisor-1' => [
             'connection' => 'redis',
             'queue' => ['default', 'posthog', 'broadcasts'],
-            'balance' => 'simple',
+            'balance' => false,
             'autoScalingStrategy' => 'time',
             'maxProcesses' => 1,
             'maxTime' => 0,
@@ -217,7 +217,7 @@ return [
         'social-publishing' => [
             'connection' => 'redis',
             'queue' => Platform::enabledQueues(),
-            'balance' => 'simple',
+            'balance' => false,
             'autoScalingStrategy' => 'time',
             'minProcesses' => 1,
             'maxProcesses' => 3,
@@ -232,7 +232,7 @@ return [
         'webhooks' => [
             'connection' => 'redis',
             'queue' => ['webhooks'],
-            'balance' => 'simple',
+            'balance' => false,
             'autoScalingStrategy' => 'time',
             'minProcesses' => 1,
             'maxProcesses' => 2,
@@ -247,7 +247,7 @@ return [
         'analytics' => [
             'connection' => 'redis',
             'queue' => ['analytics'],
-            'balance' => 'simple',
+            'balance' => false,
             'autoScalingStrategy' => 'time',
             'minProcesses' => 1,
             'maxProcesses' => 2,
@@ -262,7 +262,7 @@ return [
         'media-imports' => [
             'connection' => 'redis',
             'queue' => ['media-imports'],
-            'balance' => 'simple',
+            'balance' => false,
             'autoScalingStrategy' => 'time',
             'minProcesses' => 1,
             'maxProcesses' => 2,
@@ -277,7 +277,7 @@ return [
         'media-adoption' => [
             'connection' => 'redis',
             'queue' => ['media-adoption'],
-            'balance' => 'simple',
+            'balance' => false,
             'autoScalingStrategy' => 'size',
             'minProcesses' => 1,
             'maxProcesses' => 2,
@@ -292,7 +292,7 @@ return [
         'wallet' => [
             'connection' => 'redis',
             'queue' => ['wallet'],
-            'balance' => 'simple',
+            'balance' => false,
             'autoScalingStrategy' => 'time',
             'minProcesses' => 1,
             'maxProcesses' => 2,
@@ -307,7 +307,7 @@ return [
         'rss-feeds' => [
             'connection' => 'redis',
             'queue' => ['rss-feeds'],
-            'balance' => 'simple',
+            'balance' => false,
             'autoScalingStrategy' => 'time',
             'minProcesses' => 1,
             'maxProcesses' => 2,
