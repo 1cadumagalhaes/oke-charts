@@ -16,6 +16,9 @@ spec:
       labels:
         app.kubernetes.io/name: {{ include "trypost.name" . }}
         app.kubernetes.io/instance: {{ .Release.Name }}
+      annotations:
+        # rola o pod quando o config/horizon.php montado muda
+        checksum/horizon-config: {{ include (print $.Template.BasePath "/horizon-configmap.yaml") . | sha256sum }}
     spec:
       {{- if .Values.imagePullSecret }}
       imagePullSecrets:
