@@ -91,3 +91,14 @@ spec:
             periodSeconds: 20
             failureThreshold: 5
           resources: {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: horizon-config
+              mountPath: /var/www/html/config/horizon.php
+              subPath: horizon.php
+              readOnly: true
+      volumes:
+        - name: horizon-config
+          configMap:
+            name: {{ include "trypost.fullname" . }}-horizon
+            items:
+              - {key: horizon.php, path: horizon.php}

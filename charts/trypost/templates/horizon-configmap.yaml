@@ -1,0 +1,11 @@
+# config/horizon.php do upstream (v2.1.0) com os maxProcesses de production reduzidos:
+# o default sobe até 57 workers (256 MB cada), o que estoura o nó A1 de 12 GB compartilhado
+# com o resto do cluster. O resto do arquivo é idêntico ao do release.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "trypost.fullname" . }}-horizon
+  labels: {{- include "trypost.labels" . | nindent 4 }}
+data:
+  horizon.php: |-
+{{ .Files.Get "files/horizon.php" | indent 4 }}
