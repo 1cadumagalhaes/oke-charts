@@ -1,4 +1,4 @@
-# config/horizon.php do upstream (v2.1.0) com os maxProcesses de production reduzidos:
+# config/horizon.php do upstream (v2.1.0) com balance=simple e maxProcesses=1 em production:
 # o default sobe até 57 workers (256 MB cada), o que estoura o nó A1 de 12 GB compartilhado
 # com o resto do cluster. O resto do arquivo é idêntico ao do release.
 apiVersion: v1

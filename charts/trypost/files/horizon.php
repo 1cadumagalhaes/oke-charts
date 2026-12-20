@@ -203,7 +203,7 @@ return [
         'supervisor-1' => [
             'connection' => 'redis',
             'queue' => ['default', 'posthog', 'broadcasts'],
-            'balance' => 'auto',
+            'balance' => 'simple',
             'autoScalingStrategy' => 'time',
             'maxProcesses' => 1,
             'maxTime' => 0,
@@ -217,7 +217,7 @@ return [
         'social-publishing' => [
             'connection' => 'redis',
             'queue' => Platform::enabledQueues(),
-            'balance' => 'auto',
+            'balance' => 'simple',
             'autoScalingStrategy' => 'time',
             'minProcesses' => 1,
             'maxProcesses' => 3,
@@ -232,7 +232,7 @@ return [
         'webhooks' => [
             'connection' => 'redis',
             'queue' => ['webhooks'],
-            'balance' => 'auto',
+            'balance' => 'simple',
             'autoScalingStrategy' => 'time',
             'minProcesses' => 1,
             'maxProcesses' => 2,
@@ -247,7 +247,7 @@ return [
         'analytics' => [
             'connection' => 'redis',
             'queue' => ['analytics'],
-            'balance' => 'auto',
+            'balance' => 'simple',
             'autoScalingStrategy' => 'time',
             'minProcesses' => 1,
             'maxProcesses' => 2,
@@ -262,7 +262,7 @@ return [
         'media-imports' => [
             'connection' => 'redis',
             'queue' => ['media-imports'],
-            'balance' => 'auto',
+            'balance' => 'simple',
             'autoScalingStrategy' => 'time',
             'minProcesses' => 1,
             'maxProcesses' => 2,
@@ -277,7 +277,7 @@ return [
         'media-adoption' => [
             'connection' => 'redis',
             'queue' => ['media-adoption'],
-            'balance' => 'auto',
+            'balance' => 'simple',
             'autoScalingStrategy' => 'size',
             'minProcesses' => 1,
             'maxProcesses' => 2,
@@ -292,7 +292,7 @@ return [
         'wallet' => [
             'connection' => 'redis',
             'queue' => ['wallet'],
-            'balance' => 'auto',
+            'balance' => 'simple',
             'autoScalingStrategy' => 'time',
             'minProcesses' => 1,
             'maxProcesses' => 2,
@@ -307,7 +307,7 @@ return [
         'rss-feeds' => [
             'connection' => 'redis',
             'queue' => ['rss-feeds'],
-            'balance' => 'auto',
+            'balance' => 'simple',
             'autoScalingStrategy' => 'time',
             'minProcesses' => 1,
             'maxProcesses' => 2,
@@ -323,13 +323,13 @@ return [
     'environments' => [
         'production' => [
             'supervisor-1' => [
-                'maxProcesses' => 2,
+                'maxProcesses' => 1,
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
 
             'social-publishing' => [
-                'maxProcesses' => 2,
+                'maxProcesses' => 1,
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
@@ -341,19 +341,19 @@ return [
             ],
 
             'analytics' => [
-                'maxProcesses' => 2,
+                'maxProcesses' => 1,
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
 
             'media-imports' => [
-                'maxProcesses' => 2,
+                'maxProcesses' => 1,
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
 
             'media-adoption' => [
-                'maxProcesses' => (int) env('HORIZON_MEDIA_ADOPTION_PROCESSES', 20),
+                'maxProcesses' => (int) env('HORIZON_MEDIA_ADOPTION_PROCESSES', 1),
                 'balanceMaxShift' => 5,
                 'balanceCooldown' => 1,
             ],
