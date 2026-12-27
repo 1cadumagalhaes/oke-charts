@@ -1,0 +1,163 @@
+name: Build TryPost ARM64
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+    inputs:
+      trypost_tag:
+        description: "Upstream TryPost release tag (leave empty for latest)"
+        required: false
+        type: string
+        default: ""
+      revision:
+        description: "Image revision suffix (e.g. r1)"
+        required: false
+        type: string
+        default: "r1"
+      force:
+        description: "Rebuild and push even if image tag already exists"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-trypost
+  cancel-in-progress: false
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Resolve tag and image metadata
+        id: meta
+        env:
+          INPUT_TAG: ${{ github.event.inputs.trypost_tag }}
+          INPUT_REVISION: ${{ github.event.inputs.revision }}
+          INPUT_FORCE: ${{ github.event.inputs.force }}
+        run: |
+          set -euo pipefail
+          TAG="${INPUT_TAG}"
+          if [[ -z "${TAG}" ]]; then
+            TAG="$(curl -fsSL https://api.github.com/repos/trypostit/trypost/releases/latest | jq -r '.tag_name // empty')"
+          fi
+          if [[ -z "${TAG}" ]]; then
+            echo "::error::Failed to resolve TryPost release tag"
+            exit 1
+          fi
+          if [[ ! "${TAG}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid trypost_tag format: ${TAG}"
+            exit 1
+          fi
+
+          REVISION="${INPUT_REVISION:-r1}"
+          if [[ ! "${REVISION}" =~ ^r[0-9]+$ ]]; then
+            echo "::error::Invalid revision format: ${REVISION}"
+            exit 1
+          fi
+
+          FORCE="${INPUT_FORCE:-false}"
+          if [[ "${FORCE}" != "true" && "${FORCE}" != "false" ]]; then
+            echo "::error::Invalid force boolean: ${FORCE}"
+            exit 1
+          fi
+
+          VER="${TAG#v}"
+          IMAGE_TAG="${VER}-${REVISION}"
+          IMAGE="ghcr.io/1cadumagalhaes/trypost:${IMAGE_TAG}"
+
+          {
+            echo "tag=${TAG}"
+            echo "image_tag=${IMAGE_TAG}"
+            echo "image=${IMAGE}"
+            echo "force=${FORCE}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check existing manifest
+        id: check
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          FORCE: ${{ steps.meta.outputs.force }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ "${FORCE}" != "true" ]] && docker manifest inspect "${IMAGE}" >/dev/null 2>&1; then
+            echo "Image ${IMAGE} already exists and force!=true; skipping build and push."
+            echo "skip=true" >> "${GITHUB_OUTPUT}"
+            {
+              echo "### TryPost ARM64 Build Skipped"
+              echo "- **Tag:** \`${TAG}\`"
+              echo "- **Image:** \`${IMAGE}\` (already exists)"
+            } >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+          echo "skip=false" >> "${GITHUB_OUTPUT}"
+
+      - name: Clone TryPost source
+        if: steps.check.outputs.skip != 'true'
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/trypost-src
+          git clone --branch "${TAG}" --depth 1 https://github.com/trypostit/trypost.git /tmp/trypost-src
+
+      - name: Verify Dockerfile Reverb build arg
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          if ! grep -q "ARG VITE_REVERB_HOST" /tmp/trypost-src/docker/Dockerfile; then
+            echo "::error::/tmp/trypost-src/docker/Dockerfile does not declare ARG VITE_REVERB_HOST"
+            exit 1
+          fi
+
+      - name: Build TryPost ARM64 image
+        if: steps.check.outputs.skip != 'true'
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          IMAGE_TAG: ${{ steps.meta.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+          docker build --target production -f /tmp/trypost-src/docker/Dockerfile \
+            --build-arg VITE_REVERB_APP_KEY=trypost-reverb-key \
+            --build-arg VITE_REVERB_HOST=trypost.cadumagalhaes.dev \
+            --build-arg VITE_REVERB_PORT=443 \
+            --build-arg VITE_REVERB_SCHEME=https \
+            --label org.opencontainers.image.source=https://github.com/1cadumagalhaes/oke-charts \
+            --label "org.opencontainers.image.version=${IMAGE_TAG}" \
+            -t "${IMAGE}" /tmp/trypost-src
+
+      - name: Smoke test built frontend bundle
+        if: steps.check.outputs.skip != 'true'
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint sh "${IMAGE}" -c 'set -e; grep -rq "trypost.cadumagalhaes.dev" /var/www/html/public/build/assets/*.js; if grep -rq "localhost:8080" /var/www/html/public/build/assets/*.js; then echo "FAIL: localhost:8080 found in bundle"; exit 1; fi; echo "OK: bundle verified"'
+
+      - name: Push image and write summary
+        if: steps.check.outputs.skip != 'true'
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: |
+          set -euo pipefail
+          docker push "${IMAGE}"
+          DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}")"
+          {
+            echo "### TryPost ARM64 Build Published"
+            echo "- **Tag:** \`${TAG}\`"
+            echo "- **Image:** \`${IMAGE}\`"
+            echo "- **Digest:** \`${DIGEST}\`"
+          } >> "${GITHUB_STEP_SUMMARY}"

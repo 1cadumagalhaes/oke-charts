@@ -1,0 +1,29 @@
+name: Helm Lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+
+      - name: Lint and template charts
+        run: |
+          set -euo pipefail
+          for c in charts/agentes charts/openpencil charts/trypost; do
+            echo "::group::${c}"
+            helm lint "$c"
+            helm template "$c" >/dev/null
+            echo "::endgroup::"
+          done
