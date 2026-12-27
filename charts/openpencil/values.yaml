@@ -1,7 +1,7 @@
 image:
   repository: ghcr.io/open-pencil/cloud
-  # Digest pinado da index multi-arch v0.18.0 (linux/amd64 + linux/arm64).
-  tag: "0.18.0@sha256:6f594e1741b0dacc19e865dfeed71ca1973cd1d399ac21833f48add5e8e0f28e"
+  # Digest pinado da index multi-arch v0.19.0 (linux/amd64 + linux/arm64).
+  tag: "0.19.0@sha256:9ad1fefbce96d6910a216ab8994b8d5226b95e043e8dce1911cbb63f72a0d0e0"
   pullPolicy: IfNotPresent
 
 replicaCount: 1
@@ -36,7 +36,7 @@ email:
 # Captura temporária de e-mails de verificação até configurar SMTP real e/ou GitHub App.
 mailpit:
   enabled: true
-  image: docker.io/axllent/mailpit:v1.31.0@sha256:c96991d9bef73594c246d89ca81411d4e916f03e76a7d2d72fa2ab5dd3c9ce24
+  image: docker.io/axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
   smtpPort: 1025
   httpPort: 8025
   resources:

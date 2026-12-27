@@ -1,8 +1,8 @@
 image:
   # Imagem própria: o bundle do frontend embute VITE_REVERB_HOST/PORT/SCHEME no build
-  # (imagem publicada aponta para localhost:8080). Rebuildada de trypostit/trypost v2.1.0.
+  # (imagem publicada aponta para localhost:8080). Rebuildada de trypostit/trypost v2.1.1.
   repository: ghcr.io/1cadumagalhaes/trypost
-  tag: "2.1.0-r1"
+  tag: "2.1.1-r1"
   pullPolicy: IfNotPresent
 
 # Pacote no GHCR é privado (a conta não tem scope write:packages para torná-lo público).
